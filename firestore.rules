@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'ptb2705@gmail.com' && request.auth.token.email_verified == true)
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Helpers ---
+
+    function isValidUser(data) {
+      // Basic keys required for creation
+      return data.name is string && data.name.size() <= 100
+          && data.email is string && data.email.size() <= 100
+          && (!('packageType' in data) || (data.packageType is string && data.packageType.size() <= 50))
+          && (!('packageStatus' in data) || (data.packageStatus is string && data.packageStatus.size() <= 20))
+          && (!('premiumStatus' in data) || (data.premiumStatus is string && data.premiumStatus.size() <= 10))
+          && (!('approvalStatus' in data) || (data.approvalStatus is string && data.approvalStatus.size() <= 20))
+          && (!('activatedAt' in data) || data.activatedAt is number)
+          && (!('expirationDate' in data) || data.expirationDate is number)
+          && (!('isAdmin' in data) || data.isAdmin is bool)
+          && (!('hasCompletedTest' in data) || data.hasCompletedTest is bool);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['userId', 'packageType', 'amount', 'status'])
+          && data.userId is string && data.userId.size() <= 128
+          && data.packageType is string && data.packageType.size() <= 50
+          && data.amount is string && data.amount.size() <= 20
+          && data.status is string && data.status.size() <= 20
+          && (data.userId == request.auth.uid); // Identity Integrity
+    }
+
+    // --- MATCH Blocks ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      
+      allow create: if isOwner(userId) && isValidUser(incoming()) && (
+        // Forbid setting isAdmin on creation unless already admin (bootstrap)
+        (!('isAdmin' in incoming()) || incoming().isAdmin == false || isAdmin())
+      );
+
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        isValidId(userId) &&
+        (
+          // Action: Profile Update
+          incoming().diff(existing()).affectedKeys().hasAny(['name', 'email', 'targetUni', 'targetScore', 'hasCompletedTest', 'testResults', 'roadmap', 'lastTestAt']) ||
+          // Action: One-Click Upgrade
+          incoming().diff(existing()).affectedKeys().hasAny(['packageType', 'packageStatus', 'premiumStatus', 'approvalStatus', 'activatedAt', 'expirationDate']) ||
+          isAdmin()
+        ) && (
+          // Immutable Fields & Self-Promotion Guard
+          (incoming().get('isAdmin', false) == existing().get('isAdmin', false) || isAdmin()) &&
+          (incoming().get('createdAt', 0) == existing().get('createdAt', 0))
+        )
+      );
+    }
+
+    match /transactions/{txId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() && isValidTransaction(incoming()) && (
+        isValidId(txId) &&
+        incoming().userId == request.auth.uid
+      );
+
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow update, delete: if isAdmin();
+    }
+    
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

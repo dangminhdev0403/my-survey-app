@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Thông tin người dùng và lộ trình học tập",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "targetUni": { "type": "string" },
+        "targetScore": { "type": "string" },
+        "hasCompletedTest": { "type": "boolean" },
+        "testResults": { "type": "array" },
+        "roadmap": { "type": "object" },
+        "packageType": { "type": "string", "enum": ["FREE", "BASIC_VIP", "PRACTICE_VIP", "ADVANCED_VIP"] },
+        "packageStatus": { "type": "string", "enum": ["NONE", "ACTIVE", "EXPIRED"] },
+        "premiumStatus": { "type": "string", "enum": ["active", "none"] },
+        "approvalStatus": { "type": "string", "enum": ["NONE", "PENDING", "APPROVED", "REJECTED"] },
+        "activatedAt": { "type": "number" },
+        "expirationDate": { "type": "number" },
+        "isAdmin": { "type": "boolean" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "email"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Lịch sử giao dịch nâng cấp gói",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userPhone": { "type": "string" },
+        "packageType": { "type": "string" },
+        "amount": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "status": { "type": "string" },
+        "paymentConfirmed": { "type": "boolean" }
+      },
+      "required": ["userId", "packageType", "amount", "status"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Tài liệu cá nhân của người dùng"
+    },
+    "transactions/{txId}": {
+      "schema": "Transaction",
+      "description": "Hồ sơ thanh toán"
+    }
+  }
+}

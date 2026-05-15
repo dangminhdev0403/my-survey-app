@@ -1,0 +1,26 @@
+{
+  "userProfilePatches": {
+    "demo_user": {
+      "packageType": "FREE",
+      "packageStatus": "PENDING",
+      "premiumStatus": "none",
+      "approvalStatus": "NONE"
+    }
+  },
+  "transactions": [
+    {
+      "id": "tx_demo_001",
+      "userId": "demo_user",
+      "userName": "Demo User",
+      "userEmail": "demo@example.com",
+      "userPhone": "0900000000",
+      "packageType": "BASIC_VIP",
+      "amount": "349.000",
+      "paymentMethod": "BANK_TRANSFER",
+      "status": "COMPLETED",
+      "createdAt": 1735689600000,
+      "notes": "Sample transaction"
+    }
+  ],
+  "entranceTests": {}
+}
